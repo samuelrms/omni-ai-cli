@@ -34,7 +34,8 @@ def project_files(cwd, limit=4000):
 class InputBox:
     """Bottom input like Claude Code/Codex: rule above, placeholder, status bar below, Tab completion."""
 
-    def __init__(self, history_file, commands, status, placeholder, hints, arguments=None, cwd=None, mode=None, activity=None):
+    def __init__(self, history_file, commands, status, placeholder, hints, arguments=None, cwd=None, mode=None, activity=None,
+                 mentions=None):
         self.status, self.placeholder, self.hints, self.mode, self.activity = status, placeholder, hints, mode, activity
         self.session = None
         if not (sys.stdin.isatty() and sys.stdout.isatty()):
@@ -62,6 +63,10 @@ class InputBox:
             def get_completions(self, document, complete_event):
                 text = document.text_before_cursor
                 word = document.get_word_before_cursor(WORD=True)
+                if word.startswith('@') and mentions and (word[1:].isdigit() or word == '@'):
+                    for value, meta in mentions():
+                        if value.startswith(word[1:]):
+                            yield Completion('@' + value, start_position=-len(word), display_meta=txt.short(meta, 60))
                 if word.startswith('@') and cwd:
                     folder = cwd()
                     if folder not in files_cache:

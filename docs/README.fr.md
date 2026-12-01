@@ -232,6 +232,9 @@ ai --shell          # ou /shell dans le chat
 - **Alias :** lus depuis votre shell (`zsh -ic alias`) en arrière-plan. `gs` devient `git status` comme dans
   votre terminal.
 - **Blocs :** chaque commande reçoit un numéro, son code de sortie et sa durée (`[2] ✗ 1 · 0.4s`).
+- **`/fix` :** explique la dernière commande en échec. Il envoie à l'IA la commande, le code de sortie, la fin de la sortie, le dossier et le `git status`, en essayant d'abord les outils les moins chers. `/fix N` fait de même pour le bloc N.
+- **`@N` :** dans une question, joint le bloc N (`pourquoi @3 a pris autant de temps ?`). Tab propose les blocs récents.
+- Les blocs restent en mémoire. Ce que vous envoyez avec `/fix` ou `@N` entre dans l'historique de la conversation comme toute question, avec le même masquage des données personnelles.
 - Pendant une réponse de l'IA, la commande tourne sans prendre le terminal et sa sortie s'affiche au-dessus de la zone.
 - `exit` quitte le chat. `/shell off` désactive le mode.
 
@@ -280,6 +283,7 @@ Sous Windows, le panneau lance le `ai` installé avec npm sans passer par `cmd.e
 | `/lang pt\|en\|es\|fr` | Change la langue |
 | `/mode default\|plan\|edits\|auto\|yolo` | Mode de permissions, identique sur les trois outils |
 | `/shell [on\|off]` | Mode shell : les commandes tournent dans votre shell, le reste va à l'IA. `!commande` tourne toujours dans le shell ([détails](#mode-shell)) |
+| `/fix [N]` | Explique la dernière commande en échec en mode shell (ou le bloc N). `@N` joint un bloc à une question ([détails](#mode-shell)) |
 | `/sync` | Partage MCP et skills entre Claude, Codex et Antigravity |
 | `/usage [watch]` · `/limits` | Usage réel de chaque compte en barres (e-mail, offre, % des fenêtres de 5 h et hebdomadaire, heure de remise à zéro) pour Claude et Codex ; dépense de la clé sur OpenRouter ; pour les autres, le message de limite de l'outil. `watch` rafraîchit toutes les 30 s |
 | `/queue [rm\|up\|down N\|clear]` | Affiche la file ; retire (`rm`), monte (`up`), descend (`down`) une demande ou vide (`clear`) ce qui attend |

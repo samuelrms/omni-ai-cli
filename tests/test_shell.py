@@ -123,6 +123,23 @@ class RunTests(unittest.TestCase):
         self.assertEqual(own.aliases, {'gst': 'git status'})
 
 
+class FindTests(unittest.TestCase):
+    def test_find_last_failed_or_by_number(self):
+        own = shell.Shell('/tmp', shell='/bin/sh')
+        own.blocks = [shell.Block(1, 'a', '/tmp', 2, 0), shell.Block(2, 'b', '/tmp', 0, 0), shell.Block(3, 'c', '/tmp', 0, 0)]
+        self.assertEqual(own.find().command, 'a')
+        self.assertEqual(own.find(3).command, 'c')
+        self.assertIsNone(own.find(4))
+        own.blocks = own.blocks[1:]
+        self.assertIsNone(own.find())
+
+    def test_tail_keeps_the_end(self):
+        text = ''.join(f'line {i}\n' for i in range(500))
+        self.assertEqual(shell.tail(text).splitlines()[-1], 'line 499')
+        self.assertEqual(len(shell.tail(text).splitlines()), 120)
+        self.assertLessEqual(len(shell.tail('x' * 9000)), 6000)
+
+
 class ProgramTests(unittest.TestCase):
     @unittest.skipIf(WINDOWS, 'POSIX shells only')
     def test_non_posix_shell_falls_back(self):
@@ -154,7 +171,11 @@ class ChatTests(unittest.TestCase):
 
         def fake_run(self_, command, attached=True, write=None):
             ran.append(command)
-            return shell.Block(len(ran), command, self_.cwd, 0, 0.0)
+            failed = command.startswith('false')
+            block = shell.Block(len(self_.blocks) + 1, command, self_.cwd, 1 if failed else 0, 0.0,
+                                'boom: missing module\n' if failed else 'fine\n')
+            self_.blocks.append(block)
+            return block
         with patch.object(builtins, 'input', fake_input), patch.object(shell.Shell, 'run', fake_run), \
                 patch.object(shell.Shell, 'load_aliases', lambda self_: None), \
                 patch.object(chat, 'run_spec', lambda session, spec: sent.append(spec)), \
@@ -173,6 +194,28 @@ class ChatTests(unittest.TestCase):
                               argv=['--shell'])
         self.assertEqual(ran, ['sh -c true', 'sh essa coisa'])
         self.assertEqual([s.get('text') for s in sent], ['como funciona isso', 'sh essa outra', 'sh -c true'])
+
+    def test_fix_sends_the_last_failed_block_through_the_cheap_route(self):
+        sent, ran = self.chat(['!echo ok', '!false --flag', '!echo later', '/fix'])
+        self.assertEqual(len(sent), 1)
+        spec = sent[0]
+        self.assertEqual(spec['route'], 'simple')
+        self.assertIn('$ false --flag', spec['text'])
+        self.assertIn('boom: missing module', spec['text'])
+        self.assertNotIn('later', spec['text'])
+
+    def test_fix_by_number_and_errors(self):
+        sent, _ = self.chat(['/fix', '!echo ok', '/fix', '/fix 9', '/fix x', '/fix 1'])
+        self.assertEqual(len(sent), 1)
+        self.assertIn('$ echo ok', sent[0]['text'])
+
+    def test_at_number_attaches_a_block_to_a_question(self):
+        sent, _ = self.chat(['!false', 'por que o @1 falhou? e o @7?', 'mail me@1.com'])
+        self.assertIn('boom: missing module', sent[0]['text'])
+        self.assertTrue(sent[0]['text'].startswith('por que o @1 falhou? e o @7?'))
+        self.assertEqual(sent[0]['text'].count('$ false'), 1)
+        self.assertEqual(sent[1]['text'], 'mail me@1.com')
+        self.assertNotIn('route', sent[1])
 
     def test_slash_toggles_shell_mode(self):
         sent, ran = self.chat(['/shell on', 'sh -c true', '/shell off', 'sh -c true', '/shell maybe'])

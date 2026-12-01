@@ -90,6 +90,9 @@ CLASSIFIED_BY = ['rules']  # who labelled the last prompt: a classifier service,
 
 def classify(prompt):
     prompt = os.environ.get('SMART_AI_CLASSIFY_PROMPT') or prompt
+    if os.environ.get('SMART_AI_ROUTE') in ('simple', 'complex'):
+        CLASSIFIED_BY[0] = 'request'
+        return os.environ['SMART_AI_ROUTE']
     CLASSIFIED_BY[0] = 'rules'
     return classify_llm(prompt) or classify_rules(prompt)
 

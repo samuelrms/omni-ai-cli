@@ -55,8 +55,8 @@ def describe_tool(name, data):
     return name, json.dumps(data, ensure_ascii=False)
 
 class Runner:
-    def __init__(self, cwd, mode='default'):
-        self.cwd, self.mode = cwd, mode
+    def __init__(self, cwd, mode='default', route=None):
+        self.cwd, self.mode, self.route = cwd, mode, route
         self.children = set()
         self.lock = threading.Lock()
         self.cancelled = threading.Event()
@@ -70,7 +70,8 @@ class Runner:
 
     def run(self, job, classify_prompt, readonly=False):
         env = module_env(dict(os.environ, SMART_AI_EVENTS='1', SMART_AI_CLASSIFY_PROMPT=classify_prompt, SMART_AI_MODE=self.mode,
-                   SMART_AI_READ_ONLY='1' if readonly else '0', PYTHONUNBUFFERED='1', NO_COLOR='1'))
+                   SMART_AI_READ_ONLY='1' if readonly else '0', PYTHONUNBUFFERED='1', NO_COLOR='1',
+                   SMART_AI_ROUTE=self.route or ''))
         args = module_cmd('cli')
         if job['engine'] != 'auto':
             args += ['--' + job['engine']]
@@ -139,7 +140,7 @@ class Runner:
         if kind == 'smart.route':
             job['route'] = {'label': event.get('label'), 'by': event.get('by')}
             view.note(tr('route_' + ('complex' if event.get('label') == 'complex' else 'simple'),
-                         by=tr('by_rules') if event.get('by') == 'rules' else str(event.get('by'))))
+                         by=tr('by_' + event['by']) if event.get('by') in ('rules', 'request') else str(event.get('by'))))
         elif kind == 'smart.provider':
             job['provider'] = event['provider']
             job['answers'] = []
@@ -252,8 +253,8 @@ class Runner:
             job['answers'].append(content)
             job['view'].answer(content)
 
-def execute(session, tasks, parallel=False, raw=False):
-    runner = Runner(session.data['cwd'], mode=session.data.get('mode', 'default'))
+def execute(session, tasks, parallel=False, raw=False, route=None):
+    runner = Runner(session.data['cwd'], mode=session.data.get('mode', 'default'), route=route)
     ACTIVE.add(runner)
     jobs = []
     for engine, prompt in tasks:

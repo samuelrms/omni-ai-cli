@@ -230,6 +230,9 @@ ai --shell          # o /shell dentro del chat
 - **Alias:** se leen de tu shell (`zsh -ic alias`) en segundo plano. `gs` se vuelve `git status` como en
   tu terminal.
 - **Bloques:** cada comando recibe un número, su código de salida y el tiempo (`[2] ✗ 1 · 0.4s`).
+- **`/fix`:** explica el último comando que falló. Envía a la IA el comando, el código de salida, el final de la salida, la carpeta y el `git status`, probando primero las herramientas más baratas. `/fix N` hace lo mismo con el bloque N.
+- **`@N`:** en una pregunta, adjunta el bloque N (`¿por qué @3 tardó tanto?`). Tab sugiere los bloques recientes.
+- Los bloques quedan solo en memoria. Lo que envías con `/fix` o `@N` entra en el historial de la conversación como cualquier pregunta, con el mismo enmascaramiento de datos personales.
 - Con una respuesta de la IA en curso, el comando corre sin tomar el terminal y la salida aparece sobre la caja.
 - `exit` sale del chat. `/shell off` desactiva el modo.
 
@@ -278,6 +281,7 @@ En Windows, el panel abre el `ai` instalado con npm sin pasar por `cmd.exe`. El 
 | `/lang pt\|en\|es\|fr` | Cambia el idioma |
 | `/mode default\|plan\|edits\|auto\|yolo` | Modo de permisos, igual en las tres herramientas |
 | `/shell [on\|off]` | Modo shell: los comandos corren en tu shell, el resto va a la IA. `!comando` siempre corre en el shell ([detalles](#modo-shell)) |
+| `/fix [N]` | Explica el último comando con error en modo shell (o el bloque N). `@N` adjunta un bloque a una pregunta ([detalles](#modo-shell)) |
 | `/sync` | Comparte MCPs y skills entre Claude, Codex y Antigravity |
 | `/usage [watch]` · `/limits` | Uso real de cada cuenta en barras (e-mail, plan, % de la ventana de 5 h y semanal, hora de reinicio) para Claude y Codex; gasto de la clave en OpenRouter; en las demás, el aviso de límite que dio la herramienta. `watch` actualiza cada 30 s |
 | `/queue [rm\|up\|down N\|clear]` | Muestra la cola; quita (`rm`), sube (`up`), baja (`down`) un pedido o vacía (`clear`) lo que espera |

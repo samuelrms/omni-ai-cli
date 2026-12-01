@@ -195,6 +195,15 @@ class ClassifyTests(Base):
         with patch.object(cli.classifier, 'config', return_value={'routing': {}}):
             self.assertEqual(cli.classify_rules('explique o conceito de ' + 'palavra ' * 40), 'complex')
 
+    def test_classify_follows_the_requested_route(self):
+        with patch.dict(os.environ, {'SMART_AI_ROUTE': 'simple'}), \
+                patch.object(cli.classifier, 'classify_llm', side_effect=AssertionError('no classifier call')):
+            self.assertEqual(cli.classify('fix this failing build in the repo'), 'simple')
+            self.assertEqual(cli.classifier.CLASSIFIED_BY[0], 'request')
+        with patch.dict(os.environ, {'SMART_AI_ROUTE': 'bogus'}), \
+                patch.object(cli.classifier, 'classify_llm', return_value='complex'):
+            self.assertEqual(cli.classify('x'), 'complex')
+
     def test_classify_prefers_llm(self):
         with patch.object(cli.classifier, 'classify_llm', return_value='simple'):
             self.assertEqual(cli.classify('anything'), 'simple')

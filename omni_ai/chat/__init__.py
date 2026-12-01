@@ -18,7 +18,7 @@ from pathlib import Path
 from .. import config as config_tool
 from .. import onboarding
 from .. import skills
-from ..shell import Shell
+from ..shell import Shell, git_status, tail
 from .. import ui
 from ..osutils import clean_terminal, private_file
 from ..tools import KEY_NAMES, PARALLEL, TOOLS
@@ -99,6 +99,8 @@ def main(argv=None):
             return list(LANGS.items()) if not done else []
         if command == '/shell':
             return [('on', tr('shell_on')), ('off', tr('shell_off'))] if not done else []
+        if command == '/fix':
+            return [(str(b.id), f"{'✗ ' + str(b.rc) if b.rc else '✓'} · {b.command}") for b in reversed(shell.blocks)] if not done else []
         if command == '/model':
             if not done:
                 return [(k, f'{values[k] or "(automático)"} · {meta[2]}') for k, meta in config_tool.MODELS.items()]
@@ -171,7 +173,8 @@ def main(argv=None):
     box = ui.InputBox(Path(session_dir()).parent / 'input_history', commands, status,
                       lambda: tr('placeholder_shell' if session.data.get('shell') else 'placeholder'), lambda: tr('hints'),
                       arguments=arguments, cwd=lambda: session.data['cwd'], mode=lambda: session.data.get('mode', 'default'),
-                      activity=lambda: activity(queue))
+                      activity=lambda: activity(queue),
+                      mentions=lambda: [(str(b.id), f"{'✗ ' + str(b.rc) if b.rc else '✓'} · {b.command}") for b in reversed(shell.blocks[-20:])])
 
     def submit(label, spec):
         """With the input box, requests go to the queue and you keep typing; without it they run right away."""
@@ -219,7 +222,20 @@ def main(argv=None):
             session.save()
             setup_completion(shell.cwd)
         took = f'{block.seconds:.1f}s'
-        ui.out(ui.dim(f'  [{block.id}] ✓ {took}') if block.rc == 0 else ui.red(f'  [{block.id}] ✗ {block.rc} · {took}'))
+        if block.rc == 0:
+            ui.out(ui.dim(f'  [{block.id}] ✓ {took}'))
+        else:
+            ui.out(ui.red(f'  [{block.id}] ✗ {block.rc} · {took}') + ui.dim('  ' + tr('fix_hint', n=block.id)))
+
+    def described(block, with_status=False):
+        text = tr('block_attach', n=block.id, cwd=ui.home_path(block.cwd), rc=block.rc, command=block.command,
+                  output=tail(block.output) or tr('block_no_output'))
+        status = git_status(block.cwd) if with_status else ''
+        return text + (tr('block_git', status=status) if status else '')
+
+    def attach(text):
+        numbers = dict.fromkeys(int(n) for n in re.findall(r'(?<!\S)@(\d+)\b', text))
+        return text + ''.join(described(block) for block in map(shell.find, numbers) if block)
 
     def shell_target(line):
         on = session.data.get('shell')
@@ -330,6 +346,15 @@ def main(argv=None):
                     if on:
                         shell.load_aliases()
                     display(tr('shell_on' if on else 'shell_off'))
+                elif command == '/fix':
+                    target = argument.strip()
+                    if target and not target.isdigit():
+                        raise ValueError(tr('fix_usage'))
+                    block = shell.find(int(target) if target else None)
+                    if not block:
+                        raise ValueError(tr('fix_missing', n=target) if target else tr('fix_none'))
+                    text = tr('fix_prompt', result=tr('fix_failed' if block.rc else 'fix_ran'), block=described(block, True))
+                    submit(line, {'kind': 'ask', 'engine': session.data['engine'], 'text': text, 'route': 'simple'})
                 elif command == '/setup':
                     if argument.strip() == 'install':
                         idle(command)  # installers take over the terminal
@@ -439,7 +464,7 @@ def main(argv=None):
                     submit(line, {'kind': 'skill', 'tool': tool, 'prompt': prompt, 'raw': raw})
                 else:
                     # the tool is fixed when you send, so a /tool typed later only affects what comes after
-                    submit(line, {'kind': 'ask', 'engine': session.data['engine'], 'text': line})
+                    submit(line, {'kind': 'ask', 'engine': session.data['engine'], 'text': attach(line)})
             except (ValueError, OSError) as error:
                 display(tr('error', e=error))
     finally:

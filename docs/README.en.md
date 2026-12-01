@@ -229,6 +229,9 @@ ai --shell          # or /shell inside the chat
 - **Aliases:** read from your shell (`zsh -ic alias`) in the background. `gs` becomes `git status` as in
   your terminal.
 - **Blocks:** each command gets a number, its exit code and how long it took (`[2] ✗ 1 · 0.4s`).
+- **`/fix`:** explains the last command that failed. It sends the AI the command, the exit code, the end of the output, the folder and `git status`, trying the cheapest tools first. `/fix N` does the same for block N.
+- **`@N`:** in a question, attaches block N (`why did @3 take so long?`). Tab suggests the recent blocks.
+- Blocks stay in memory only. What you send with `/fix` or `@N` goes into the conversation history like any question, through the same personal data masking.
 - While an AI answer is running, the command runs without taking over the terminal and its output shows above the box.
 - `exit` leaves the chat. `/shell off` turns the mode off.
 
@@ -277,6 +280,7 @@ On Windows the sidebar starts an npm-installed `ai` without going through `cmd.e
 | `/lang pt\|en\|es\|fr` | Changes the language |
 | `/mode default\|plan\|edits\|auto\|yolo` | Permission mode, the same on all three tools |
 | `/shell [on\|off]` | Shell mode: commands run in your shell, everything else goes to the AI. `!command` always runs in the shell ([details](#shell-mode)) |
+| `/fix [N]` | Explains the last failed command in shell mode (or block N). `@N` attaches a block to a question ([details](#shell-mode)) |
 | `/sync` | Shares MCPs and skills across Claude, Codex and Antigravity |
 | `/usage [watch]` · `/limits` | Real usage of each account as bars (e-mail, plan, % of the 5-hour and weekly windows, reset time) for Claude and Codex; key spend on OpenRouter; for the others, the limit message the tool gave. `watch` refreshes every 30 s |
 | `/queue [rm\|up\|down N\|clear]` | Shows the queue; removes (`rm`), moves up (`up`) or down (`down`) a request, or empties (`clear`) what waits |
