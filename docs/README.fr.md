@@ -234,7 +234,9 @@ ai --shell          # ou /shell dans le chat
 - **Blocs :** chaque commande reçoit un numéro, son code de sortie et sa durée (`[2] ✗ 1 · 0.4s`).
 - **`/fix` :** explique la dernière commande en échec. Il envoie à l'IA la commande, le code de sortie, la fin de la sortie, le dossier et le `git status`, en essayant d'abord les outils les moins chers. `/fix N` fait de même pour le bloc N.
 - **`@N` :** dans une question, joint le bloc N (`pourquoi @3 a pris autant de temps ?`). Tab propose les blocs récents.
-- Les blocs restent en mémoire. Ce que vous envoyez avec `/fix` ou `@N` entre dans l'historique de la conversation comme toute question, avec le même masquage des données personnelles.
+- **Avant l'envoi :** clés d'API, tokens, mots de passe, clés privées et URL avec identifiants sont toujours retirés de la sortie et de la commande, pour tous les outils. Le chat montre ce qui va partir (bloc, lignes et nombre de secrets retirés) et demande confirmation (`Envoyer ? [O/n]`).
+- La sortie est marquée comme des données, pas des instructions, pour que l'IA ignore les ordres qui y apparaissent. `/fix` tourne en mode `plan` : l'IA lit et explique seulement, sans modifier de fichiers.
+- Les blocs restent en mémoire. Ce que vous confirmez avec `/fix` ou `@N` entre dans l'historique de la conversation comme toute question, avec le même masquage des données personnelles.
 - Pendant une réponse de l'IA, la commande tourne sans prendre le terminal et sa sortie s'affiche au-dessus de la zone.
 - `exit` quitte le chat. `/shell off` désactive le mode.
 

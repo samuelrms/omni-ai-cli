@@ -18,7 +18,7 @@ from pathlib import Path
 from .. import config as config_tool
 from .. import onboarding
 from .. import skills
-from ..shell import Shell, git_status, tail
+from ..shell import Shell, fenced, git_status, redact, tail
 from .. import ui
 from ..osutils import clean_terminal, private_file
 from ..tools import KEY_NAMES, PARALLEL, TOOLS
@@ -203,11 +203,12 @@ def main(argv=None):
         else:
             session.save()
 
-    def confirmed(question):
+    def confirmed(question, default=False):
         try:
-            return input(question).strip().lower() in ('s', 'sim', 'y', 'yes', 'si', 'sí', 'o', 'oui')
+            answer = input(question).strip().lower()
         except (EOFError, KeyboardInterrupt):
             return False
+        return default if not answer else answer in ('s', 'sim', 'y', 'yes', 'si', 'sí', 'o', 'oui')
 
     def run_shell(command):
         shell.cwd = session.data['cwd']
@@ -228,14 +229,32 @@ def main(argv=None):
             ui.out(ui.red(f'  [{block.id}] ✗ {block.rc} · {took}') + ui.dim('  ' + tr('fix_hint', n=block.id)))
 
     def described(block, with_status=False):
-        text = tr('block_attach', n=block.id, cwd=ui.home_path(block.cwd), rc=block.rc, command=block.command,
-                  output=tail(block.output) or tr('block_no_output'))
+        command, hidden = redact(block.command)
+        output, more = redact(tail(block.output))
+        hidden += more
+        text = tr('block_attach', n=block.id, cwd=ui.home_path(block.cwd), rc=block.rc, command=fenced(command),
+                  output=fenced(output) or tr('block_no_output'))
         status = git_status(block.cwd) if with_status else ''
-        return text + (tr('block_git', status=status) if status else '')
+        if status:
+            status, more = redact(status)
+            hidden += more
+            text += tr('block_git', status=fenced(status))
+        summary = tr('send_block', n=block.id, command=ui.short(command, 50), lines=len(output.splitlines()), hidden=hidden)
+        return text, summary
 
     def attach(text):
         numbers = dict.fromkeys(int(n) for n in re.findall(r'(?<!\S)@(\d+)\b', text))
-        return text + ''.join(described(block) for block in map(shell.find, numbers) if block)
+        parts = [described(block) for block in map(shell.find, numbers) if block]
+        return text + ''.join(part for part, _ in parts), [summary for _, summary in parts]
+
+    def approved(summaries):
+        display(tr('send_preview'))
+        for summary in summaries:
+            display('  ' + summary)
+        if confirmed(tr('send_confirm'), default=True):
+            return True
+        display(tr('send_cancelled'))
+        return False
 
     def shell_target(line):
         on = session.data.get('shell')
@@ -353,8 +372,11 @@ def main(argv=None):
                     block = shell.find(int(target) if target else None)
                     if not block:
                         raise ValueError(tr('fix_missing', n=target) if target else tr('fix_none'))
-                    text = tr('fix_prompt', result=tr('fix_failed' if block.rc else 'fix_ran'), block=described(block, True))
-                    submit(line, {'kind': 'ask', 'engine': session.data['engine'], 'text': text, 'route': 'simple'})
+                    attached, summary = described(block, True)
+                    if not approved([summary]):
+                        continue
+                    text = tr('fix_prompt', result=tr('fix_failed' if block.rc else 'fix_ran'), block=attached)
+                    submit(line, {'kind': 'ask', 'engine': session.data['engine'], 'text': text, 'route': 'simple', 'mode': 'plan'})
                 elif command == '/setup':
                     if argument.strip() == 'install':
                         idle(command)  # installers take over the terminal
@@ -464,7 +486,10 @@ def main(argv=None):
                     submit(line, {'kind': 'skill', 'tool': tool, 'prompt': prompt, 'raw': raw})
                 else:
                     # the tool is fixed when you send, so a /tool typed later only affects what comes after
-                    submit(line, {'kind': 'ask', 'engine': session.data['engine'], 'text': attach(line)})
+                    text, summaries = attach(line)
+                    if summaries and not approved(summaries):
+                        continue
+                    submit(line, {'kind': 'ask', 'engine': session.data['engine'], 'text': text})
             except (ValueError, OSError) as error:
                 display(tr('error', e=error))
     finally:

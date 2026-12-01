@@ -113,7 +113,7 @@ def run_spec(session, spec):
     """Run a saved queue request in the given session."""
     kind = spec['kind']
     if kind == 'ask':
-        execute(session, [(spec['engine'], spec['text'])], route=spec.get('route'))
+        execute(session, [(spec['engine'], spec['text'])], route=spec.get('route'), mode=spec.get('mode'))
     elif kind == 'skill':
         execute(session, [(spec['tool'], spec['prompt'])], raw=spec.get('raw', False))
     elif kind == 'parallel':

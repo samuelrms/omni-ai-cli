@@ -253,8 +253,8 @@ class Runner:
             job['answers'].append(content)
             job['view'].answer(content)
 
-def execute(session, tasks, parallel=False, raw=False, route=None):
-    runner = Runner(session.data['cwd'], mode=session.data.get('mode', 'default'), route=route)
+def execute(session, tasks, parallel=False, raw=False, route=None, mode=None):
+    runner = Runner(session.data['cwd'], mode=mode or session.data.get('mode', 'default'), route=route)
     ACTIVE.add(runner)
     jobs = []
     for engine, prompt in tasks:

@@ -231,7 +231,9 @@ ai --shell          # or /shell inside the chat
 - **Blocks:** each command gets a number, its exit code and how long it took (`[2] ✗ 1 · 0.4s`).
 - **`/fix`:** explains the last command that failed. It sends the AI the command, the exit code, the end of the output, the folder and `git status`, trying the cheapest tools first. `/fix N` does the same for block N.
 - **`@N`:** in a question, attaches block N (`why did @3 take so long?`). Tab suggests the recent blocks.
-- Blocks stay in memory only. What you send with `/fix` or `@N` goes into the conversation history like any question, through the same personal data masking.
+- **Before sending:** API keys, tokens, passwords, private keys and URLs with credentials are always removed from the output and the command, for every tool. The chat shows what will go out (block, lines and how many secrets were removed) and asks first (`Send it? [Y/n]`).
+- The output is marked as data, not instructions, so the AI ignores orders that show up in it. `/fix` runs in `plan` mode: the AI only reads and explains, without changing files.
+- Blocks stay in memory only. What you confirm with `/fix` or `@N` goes into the conversation history like any question, through the same personal data masking.
 - While an AI answer is running, the command runs without taking over the terminal and its output shows above the box.
 - `exit` leaves the chat. `/shell off` turns the mode off.
 

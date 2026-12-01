@@ -129,6 +129,21 @@ def expand_alias(command, aliases):
             return command
 
 
+SECRET_KINDS = ('API_KEY', 'SECRET', 'PRIVATE_KEY', 'CONN_STRING', 'URL_WITH_CREDS')
+
+
+def redact(text):
+    from .pii.masker import PIIMasker
+    masker = PIIMasker()
+    masker.patterns = [item for item in masker.patterns if item[0] in SECRET_KINDS]
+    masked, mapping = masker.mask(text, 'redacted')
+    return re.sub(r'\[(?:%s)_redacted_\d+\]' % '|'.join(SECRET_KINDS), '[REDACTED]', masked), len(mapping)
+
+
+def fenced(text):
+    return re.sub(r'(?i)<(/?terminal)>', r'‹\1›', text)
+
+
 def tail(text, lines=120, chars=6000):
     return '\n'.join(text.rstrip('\n').splitlines()[-lines:])[-chars:]
 
