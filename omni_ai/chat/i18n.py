@@ -40,6 +40,24 @@ T = {
     'tool_set': {'pt': 'Ferramenta: {v}', 'en': 'Tool: {v}', 'es': 'Herramienta: {v}', 'fr': 'Outil : {v}'},
     'no_call': {'pt': 'Nenhuma chamada encontrada', 'en': 'No call found', 'es': 'Ninguna llamada encontrada', 'fr': 'Aucun appel trouvé'},
     'auto_model': {'pt': 'escolhe a cada pergunta', 'en': 'picks per question', 'es': 'elige en cada pregunta', 'fr': 'choisit à chaque question'},
+    'placeholder_shell': {'pt': 'Comando ou pergunta · ! força shell · ? força IA · / comandos',
+                          'en': 'Command or question · ! forces shell · ? forces AI · / commands',
+                          'es': 'Comando o pregunta · ! fuerza shell · ? fuerza IA · / comandos',
+                          'fr': "Commande ou question · ! force le shell · ? force l'IA · / commandes"},
+    'shell_on': {'pt': 'Modo shell ligado: comandos rodam no seu shell, o resto vai para a IA. ! força shell, ? força IA.',
+                 'en': 'Shell mode on: commands run in your shell, everything else goes to the AI. ! forces shell, ? forces AI.',
+                 'es': 'Modo shell activado: los comandos corren en tu shell, el resto va a la IA. ! fuerza shell, ? fuerza IA.',
+                 'fr': "Mode shell activé : les commandes tournent dans votre shell, le reste va à l'IA. ! force le shell, ? force l'IA."},
+    'shell_off': {'pt': 'Modo shell desligado: tudo vai para a IA. !comando continua rodando no shell.',
+                  'en': 'Shell mode off: everything goes to the AI. !command still runs in the shell.',
+                  'es': 'Modo shell desactivado: todo va a la IA. !comando sigue corriendo en el shell.',
+                  'fr': "Mode shell désactivé : tout va à l'IA. !commande tourne toujours dans le shell."},
+    'shell_usage': {'pt': 'Use: /shell · /shell on · /shell off', 'en': 'Use: /shell · /shell on · /shell off',
+                    'es': 'Usa: /shell · /shell on · /shell off', 'fr': 'Utilisez : /shell · /shell on · /shell off'},
+    'shell_ask': {'pt': '"{v}" parece pergunta, mas começa com um comando. Rodar no shell? [s/N] ',
+                  'en': '"{v}" reads like a question but starts with a command. Run it in the shell? [y/N] ',
+                  'es': '"{v}" parece pregunta, pero empieza con un comando. ¿Correrlo en el shell? [s/N] ',
+                  'fr': '« {v} » ressemble à une question mais commence par une commande. Le lancer dans le shell ? [o/N] '},
     'placeholder': {'pt': 'Pergunte qualquer coisa · / para comandos e skills', 'en': 'Ask anything · / for commands and skills',
                     'es': 'Pregunta lo que quieras · / para comandos y skills', 'fr': 'Demandez ce que vous voulez · / pour commandes et skills'},
     'hints': {'pt': '/ comandos · @ arquivos · \\⏎ nova linha · → aceita · Ctrl-R busca · Ctrl-C sai',
@@ -143,6 +161,7 @@ T = {
 /doctor                                 Diagnóstico de instalação, contas e chaves
 /sync [--dry-run]                        Compartilhar MCPs e skills entre Claude, Codex e agy
 /mode default|plan|edits|auto|yolo      Modo de permissão (vale para Claude, Codex e agy)
+/shell [on|off]                          Modo shell: comandos rodam no seu shell, o resto vai para a IA (!cmd sempre roda)
 /setup [install]                         Guia de primeiro acesso; install instala as ferramentas que faltam
 /terminal-setup                          Como quebrar linha (Shift+Enter) no seu terminal
 /lang pt|en|es|fr                        Mudar idioma
@@ -167,6 +186,7 @@ T = {
 /doctor                                 Diagnose install, accounts and keys
 /sync [--dry-run]                        Share MCPs and skills across Claude, Codex and agy
 /mode default|plan|edits|auto|yolo      Permission mode (applies to Claude, Codex and agy)
+/shell [on|off]                          Shell mode: commands run in your shell, the rest goes to the AI (!cmd always runs)
 /setup [install]                         First-run guide; install installs the missing tools
 /terminal-setup                          How to get new lines (Shift+Enter) in your terminal
 /lang pt|en|es|fr                        Change language
@@ -191,6 +211,7 @@ T = {
 /doctor                                 Diagnóstico de instalación, cuentas y claves
 /sync [--dry-run]                        Compartir MCPs y skills entre Claude, Codex y agy
 /mode default|plan|edits|auto|yolo      Modo de permisos (Claude, Codex y agy)
+/shell [on|off]                          Modo shell: los comandos corren en tu shell, el resto va a la IA (!cmd siempre corre)
 /setup [install]                         Guía de primer acceso; install instala las herramientas que faltan
 /terminal-setup                          Cómo hacer saltos de línea (Shift+Enter) en tu terminal
 /lang pt|en|es|fr                        Cambiar idioma
@@ -215,6 +236,7 @@ T = {
 /doctor                                 Diagnostic installation, comptes et clés
 /sync [--dry-run]                        Partager MCP et skills entre Claude, Codex et agy
 /mode default|plan|edits|auto|yolo      Mode de permissions (Claude, Codex et agy)
+/shell [on|off]                          Mode shell : les commandes tournent dans votre shell, le reste va à l'IA (!cmd tourne toujours)
 /setup [install]                         Guide de démarrage ; install installe les outils manquants
 /terminal-setup                          Comment faire un saut de ligne (Maj+Entrée) dans votre terminal
 /lang pt|en|es|fr                        Changer de langue
