@@ -46,6 +46,41 @@ def valid_cnpj(chars: str) -> bool:
     return values[12:] == [first, second]
 
 
+DDD = {11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 24, 27, 28, 31, 32, 33, 34, 35, 37, 38, 41, 42, 43, 44, 45, 46,
+       47, 48, 49, 51, 53, 54, 55, 61, 62, 63, 64, 65, 66, 67, 68, 69, 71, 73, 74, 75, 77, 79, 81, 82, 83, 84, 85, 86,
+       87, 88, 89, 91, 92, 93, 94, 95, 96, 97, 98, 99}
+NEARBY = {
+    "PHONE_BR": re.compile(r"\b(?:tel|telefone|fone|cel|celular|phone|mobile|whats|whatsapp|wpp|zap|contato|ligue|ligar|liga|call)\b",
+                           re.IGNORECASE),
+    "RG": re.compile(r"\b(?:rg|identidade|registro geral)\b", re.IGNORECASE),
+    "CEP": re.compile(r"\b(?:cep|c\.e\.p\.?)\b", re.IGNORECASE),
+}
+FORMATTED = {
+    "PHONE_BR": re.compile(r"[\s()+-]"),
+    "RG": re.compile(r"[.\s-]|[xX]$"),
+    "CEP": re.compile(r"-"),
+}
+
+
+CARD_PREFIX = re.compile(r"4|5[1-5]|3[47]|6(?:011|5)")
+
+
+def valid_luhn(digits: str) -> bool:
+    if not re.fullmatch(r"[0-9]{12,19}", digits):
+        return False
+    total = 0
+    for position, char in enumerate(reversed(digits)):
+        value = int(char)
+        if position % 2:
+            value = value * 2 - 9 if value > 4 else value * 2
+        total += value
+    return total % 10 == 0
+
+
+def mobile(digits: str) -> bool:
+    return len(digits) == 11 and int(digits[:2]) in DDD and digits[2] == "9"
+
+
 class PIIMasker:
     """Mascara e desmascara dados pessoais identificáveis (PII)."""
 
@@ -101,9 +136,8 @@ class PIIMasker:
         (
             "CREDIT_CARD",
             re.compile(
-                r"\b(?:3[47]\d{2}[\s-]?\d{6}[\s-]?\d{5}"  # American Express groups its digits differently
-                r"|(?:4\d{3}|5[1-5]\d{2}|3[47]\d{2}|6(?:011|5\d{2}))"
-                r"[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{3,4})\b"
+                r"\b(?:\d{4}[\s-]?\d{6}[\s-]?\d{5}"  # American Express groups its digits differently
+                r"|\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{3,4})\b"
             ),
         ),
 
@@ -117,7 +151,7 @@ class PIIMasker:
         (
             "PHONE_BR",
             re.compile(
-                r"(?:\+55\s?)?(?:\(?\d{2}\)?\s?)?\d{4,5}[-.\s]?\d{4}\b"
+                r"(?:(?<![\w+])\+55\s?|(?<![\w.+-])(?<!\d{3}[\s-]))(?:\(?\d{2}\)?\s?)?\d{4,5}[-.\s]?\d{4}\b(?![\s-]\d{3})"
             ),
         ),
 
@@ -207,8 +241,15 @@ class PIIMasker:
         if extra_patterns:
             self.patterns.extend(extra_patterns)
 
-    def _is_false_positive(self, match_text: str, category: str) -> bool:
+    def _is_false_positive(self, match_text: str, category: str, before: str = "") -> bool:
         """Verifica se um match é falso positivo."""
+        digits = "".join(str(int(char)) for char in re.findall(r"\d", match_text))
+        if category == "CREDIT_CARD":
+            return not (CARD_PREFIX.match(digits) and valid_luhn(digits))
+        if category in NEARBY:
+            if FORMATTED[category].search(match_text) or NEARBY[category].search(before.split("\n")[-1]):
+                return False
+            return not (category == "PHONE_BR" and mobile(digits))
         # IPs locais/comuns
         if category in ("IPV4",):
             for fp in self.FALSE_POSITIVE_PATTERNS:
@@ -230,9 +271,6 @@ class PIIMasker:
             if category == "CPF":
                 return not valid_cpf(re.sub(r"[.\s-]", "", ascii_digits))
             return not valid_cnpj(re.sub(r"[.\s/\\-]", "", ascii_digits).upper())
-        # CEPs que parecem mais versões ou números genéricos
-        if category == "CEP" and len(match_text.replace("-", "").replace(".", "")) < 8:
-            return True
         return False
 
     def mask(self, text: str, namespace: str = "") -> Tuple[str, dict]:
@@ -249,7 +287,7 @@ class PIIMasker:
                 group = match.lastindex or 0
                 start, end = match.span(group)
                 original = match.group(group)
-                if self._is_false_positive(original, category):
+                if self._is_false_positive(original, category, text[max(0, start - 30):start]):
                     continue
                 inside = [item for item in replacements if start < item[1] and item[0] < end]
                 if any(not (start <= left and right <= end) for left, right, _ in inside):
