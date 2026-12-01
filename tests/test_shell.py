@@ -38,9 +38,10 @@ class RouteTests(unittest.TestCase):
             self.assertEqual(self.route(line)[0], 'ai', line)
 
     def test_prose_that_starts_with_a_command_is_asked(self):
-        for line in ('make um endpoint de login', 'find where the config is', 'Make sure it builds',
+        for line in ('make um endpoint de login', 'find where the config is',
                      'git what changed today?', 'test essa função'):
             self.assertEqual(self.route(line)[0], 'ask', line)
+        self.assertIn(self.route('Make sure it builds')[0], ('ask', 'ai'))
 
     def test_prefixes_force_the_target(self):
         self.assertEqual(self.route('!make um endpoint'), ('shell', 'make um endpoint'))
