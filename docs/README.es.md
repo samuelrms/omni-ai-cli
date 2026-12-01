@@ -860,6 +860,7 @@ guardar ni rotar.
 - Antes de ir a OpenRouter, DeepSeek o Grok por API, los correos, teléfonos, documentos y otros datos personales
   se cambian por marcadores y se restauran en la respuesta. El enmascaramiento es por
   patrones y no garantiza un anonimato total.
+- Los números sin formato solo cuentan como teléfono, RG o CEP con una palabra como `tel`, `whatsapp`, `RG` o `CEP` justo antes, para no ocultar IDs, fechas y timestamps del código. La excepción es un celular con DDD y 9 al inicio (`11987654321`), siempre enmascarado. Un fijo sin formato y sin esa palabra (`1132654000`) sale tal cual. CPF y CNPJ se enmascaran solo con dígitos verificadores válidos, y las tarjetas solo si pasan la verificación de Luhn.
 - Claude, Codex, Cursor, Antigravity y Grok Build reciben el texto original, incluso cuando usan una clave de API, bajo los términos de cada servicio.
 - Para clasificar pedidos y decidir sobre la cola, una parte enmascarada del pedido, y de la respuesta anterior en el caso de la cola, va al servicio configurado: Groq, Cerebras u OpenRouter. Si los gratuitos fallan, la clasificación puede usar xAI, que es de pago.
 

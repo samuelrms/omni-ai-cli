@@ -857,6 +857,7 @@ The workflow already requests `id-token: write` and `NPM_CONFIG_PROVENANCE`; the
 - Before going to OpenRouter, DeepSeek or Grok over the API, emails, phone numbers, documents and other personal data
   are swapped for placeholders and restored in the answer. Masking is pattern-based and
   does not guarantee full anonymization.
+- Bare numbers count as a phone, RG or CEP only with a word such as `tel`, `whatsapp`, `RG` or `CEP` right before them, so IDs, dates and timestamps in code stay as they are. The exception is a mobile number with area code and a leading 9 (`11987654321`), always masked. A landline with no formatting and no such word (`1132654000`) goes out unchanged. CPF and CNPJ are masked only with valid check digits, and cards only when they pass the Luhn check.
 - Claude, Codex, Cursor, Antigravity and Grok Build receive the original text, even when they use an API key, under each service's terms.
 - To classify requests and decide on the queue, a masked part of the request, and of the previous answer in the queue's case, goes to the configured service: Groq, Cerebras or OpenRouter. If the free ones fail, classification can use xAI, which is paid.
 
