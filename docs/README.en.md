@@ -39,6 +39,7 @@ configured from inside the chat itself.
 - [How it works](#how-it-works)
 - [Installation](#installation)
 - [How to use](#how-to-use)
+- [Shell mode](#shell-mode)
 - [Editor extension](#editor-extension)
 - [Chat commands](#chat-commands)
 - [Models](#models)
@@ -197,6 +198,42 @@ Sessão salva. Retome com: ai --resume 1f3a9c2b7d40
 
 ---
 
+## Shell mode
+
+With shell mode on, `ai` works as your terminal: commands run in your shell and everything else
+goes to the AI, without switching windows.
+
+```bash
+ai --shell          # or /shell inside the chat
+```
+
+```text
+❯ git status -s
+ M src/app.ts
+  [1] ✓ 0.1s
+❯ cd api && export PORT=4000
+  [2] ✓ 0.1s
+❯ why is the login test failing?
+  ● claude · primary · opus
+```
+
+- **Who decides:** if the first word is a command on the PATH, an alias or a shell builtin, the line
+  runs in the shell. Everything else goes to the AI.
+- **Sentences that start with a command:** for `make a login endpoint` or `find where the config is`,
+  `ai` asks first (`Run it in the shell? [y/N]`). Enter with no answer sends it to the AI; it never runs it.
+- **Prefixes:** `!` forces the shell and `?` forces the AI. `!command` works even with shell mode off.
+- **A real terminal:** the command runs in a pseudo-terminal the size of the window, so colors, `less`,
+  `vim`, `git log` and password prompts work. Ctrl-C goes to the command, not to the chat.
+- **State between commands:** `cd` and `export` carry over to the next commands. The folder carries over to
+  the AI too: after `cd api`, the next request runs in `api`.
+- **Aliases:** read from your shell (`zsh -ic alias`) in the background. `gs` becomes `git status` as in
+  your terminal.
+- **Blocks:** each command gets a number, its exit code and how long it took (`[2] ✗ 1 · 0.4s`).
+- While an AI answer is running, the command runs without taking over the terminal and its output shows above the box.
+- `exit` leaves the chat. `/shell off` turns the mode off.
+
+---
+
 ## Editor extension
 
 **Omni AI CLI** — the same chat experience inside VS Code and Cursor (sidebar and editor tab), running on top of `ai`.
@@ -239,6 +276,7 @@ On Windows the sidebar starts an npm-installed `ai` without going through `cmd.e
 | `/status` · `/reset` | Account status · clears cooldowns |
 | `/lang pt\|en\|es\|fr` | Changes the language |
 | `/mode default\|plan\|edits\|auto\|yolo` | Permission mode, the same on all three tools |
+| `/shell [on\|off]` | Shell mode: commands run in your shell, everything else goes to the AI. `!command` always runs in the shell ([details](#shell-mode)) |
 | `/sync` | Shares MCPs and skills across Claude, Codex and Antigravity |
 | `/usage [watch]` · `/limits` | Real usage of each account as bars (e-mail, plan, % of the 5-hour and weekly windows, reset time) for Claude and Codex; key spend on OpenRouter; for the others, the limit message the tool gave. `watch` refreshes every 30 s |
 | `/queue [rm\|up\|down N\|clear]` | Shows the queue; removes (`rm`), moves up (`up`) or down (`down`) a request, or empties (`clear`) what waits |
@@ -667,6 +705,7 @@ omni-ai-cli/
 │   ├── skills.py             # project, user and native skills/commands
 │   ├── config/               # models, keys and Claude accounts (/model, /key, /account)
 │   ├── sync.py               # /sync: MCPs and skills across the three tools
+│   ├── shell.py              # shell mode: picks shell or AI and runs the command in a PTY
 │   ├── usage/                # usage and limits of each tool and account
 │   ├── export/               # exports the conversation as PDF or Markdown
 │   ├── history.py            # conversations from all tools (ai history)
@@ -798,6 +837,7 @@ The workflow already requests `id-token: write` and `NPM_CONFIG_PROVENANCE`; the
 
 ## Known limitations
 
+- In shell mode, each command runs in a new shell process: functions defined in `.zshrc` (such as `nvm`) do not exist, only aliases. Shells that are not POSIX, such as fish, use bash. On Windows it runs in `cmd.exe`, only `cd FOLDER` changes the folder and variables do not carry over between commands.
 - If a tool fails after changing files, the next one receives their list and continues from there. Nothing is undone: it can inherit something incomplete, and effects outside the folder, such as commands already run, are not detected.
 - The chat uses the CLIs' non-interactive modes. Native approval prompts (for
   example, "can I edit this file?") do not appear; in those cases, use the native CLI.

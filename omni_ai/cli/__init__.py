@@ -2,6 +2,7 @@
 """Omni AI router: the `ai` command on macOS, Linux and Windows.
 
   ai                                  open the chat
+  ai --shell                          open the chat in shell mode
   ai "question"                       automatic routing
   ai --claude|--codex|--cursor|... "question"   (one flag per tool)
   ai --mode plan|edits|auto|yolo "question"
@@ -55,6 +56,7 @@ from .commands import SOURCE_LABEL, history_command, completion_words, completio
 
 USAGE = f'''{BOLD}Uso:{NC}
   ai                                 Abrir o chat (/help dentro dele)
+  ai --shell                         Chat em modo shell: comandos rodam no seu shell
   ai "pergunta"                      Roteamento automático
   ai {TOOL_FLAGS} "pergunta"
   ai --mode plan|edits|auto|yolo "pergunta"
@@ -94,7 +96,7 @@ def main(argv):
                  '--account': ('config_tool', ['account']), '--key': ('config_tool', ['key']),
                  '--keys': ('config_tool', ['key']), '--setup-openrouter': ('config_tool', ['key', 'set', 'openrouter']),
                  '--setup-secondary': ('config_tool', ['account', 'add', 'secondary'])}
-    if head in ('--chat', '--interactive', '-i', '--resume', '--sessions'):
+    if head in ('--chat', '--interactive', '-i', '--resume', '--sessions', '--shell'):
         from .. import chat
         return chat.main(argv[1:] if head in ('--chat', '--interactive', '-i') else argv)
     if head in delegated:
