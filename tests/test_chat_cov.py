@@ -395,8 +395,8 @@ class FakeRunner:
     """Stands in for chat.Runner inside execute(): drives each job to a chosen status."""
     instances = []
 
-    def __init__(self, cwd, mode='default'):
-        self.cwd, self.mode = cwd, mode
+    def __init__(self, cwd, mode='default', route=None):
+        self.cwd, self.mode, self.route = cwd, mode, route
         self.children = set()
         self.lock = threading.Lock()
         self.cancelled = threading.Event()

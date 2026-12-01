@@ -129,6 +129,35 @@ def expand_alias(command, aliases):
             return command
 
 
+CONTROL = re.compile(r'[\x00-\x08\x0b-\x1f\x7f]')
+CHAT_TOKENS = re.compile(r'<\|[^|<>\n]{0,40}\|>')
+
+
+def redact(text):
+    from .pii.masker import PIIMasker
+    masked, mapping = PIIMasker().mask(text, 'redacted')
+    return re.sub(r'\[([A-Z0-9_]+)_redacted_\d+\]', r'[\1]', masked), len(mapping)
+
+
+def fenced(text):
+    text = CHAT_TOKENS.sub('', CONTROL.sub('', text))
+    return re.sub(r'(?i)<(/?terminal)>', r'‹\1›', text)
+
+
+def tail(text, lines=120, chars=6000):
+    return '\n'.join(text.rstrip('\n').splitlines()[-lines:])[-chars:]
+
+
+def git_status(cwd):
+    try:
+        out = subprocess.run(['git', '-c', 'core.fsmonitor=false', 'status', '--short', '--branch'], cwd=cwd,
+                             capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=3,
+                             stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError):
+        return ''
+    return tail(out.stdout, 40, 2000) if out.returncode == 0 else ''
+
+
 def clean_output(data):
     return ANSI.sub('', data.decode('utf-8', 'replace'))
 
@@ -159,6 +188,11 @@ class Shell:
 
     def route(self, line):
         return route(line, self.aliases, self.env.get('PATH'))
+
+    def find(self, number=None):
+        if number is None:
+            return next((block for block in reversed(self.blocks) if block.rc != 0), None)
+        return next((block for block in self.blocks if block.id == number), None)
 
     def run(self, command, attached=True, write=None):
         command = expand_alias(command, self.aliases)

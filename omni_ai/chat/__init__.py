@@ -18,7 +18,7 @@ from pathlib import Path
 from .. import config as config_tool
 from .. import onboarding
 from .. import skills
-from ..shell import Shell
+from ..shell import Shell, fenced, git_status, redact, tail
 from .. import ui
 from ..osutils import clean_terminal, private_file
 from ..tools import KEY_NAMES, PARALLEL, TOOLS
@@ -99,6 +99,8 @@ def main(argv=None):
             return list(LANGS.items()) if not done else []
         if command == '/shell':
             return [('on', tr('shell_on')), ('off', tr('shell_off'))] if not done else []
+        if command == '/fix':
+            return [(str(b.id), f"{'✗ ' + str(b.rc) if b.rc else '✓'} · {b.command}") for b in reversed(shell.blocks)] if not done else []
         if command == '/model':
             if not done:
                 return [(k, f'{values[k] or "(automático)"} · {meta[2]}') for k, meta in config_tool.MODELS.items()]
@@ -171,7 +173,8 @@ def main(argv=None):
     box = ui.InputBox(Path(session_dir()).parent / 'input_history', commands, status,
                       lambda: tr('placeholder_shell' if session.data.get('shell') else 'placeholder'), lambda: tr('hints'),
                       arguments=arguments, cwd=lambda: session.data['cwd'], mode=lambda: session.data.get('mode', 'default'),
-                      activity=lambda: activity(queue))
+                      activity=lambda: activity(queue),
+                      mentions=lambda: [(str(b.id), f"{'✗ ' + str(b.rc) if b.rc else '✓'} · {b.command}") for b in reversed(shell.blocks[-20:])])
 
     def submit(label, spec):
         """With the input box, requests go to the queue and you keep typing; without it they run right away."""
@@ -200,11 +203,12 @@ def main(argv=None):
         else:
             session.save()
 
-    def confirmed(question):
+    def confirmed(question, default=False):
         try:
-            return input(question).strip().lower() in ('s', 'sim', 'y', 'yes', 'si', 'sí', 'o', 'oui')
+            answer = input(question).strip().lower()
         except (EOFError, KeyboardInterrupt):
             return False
+        return default if not answer else answer in ('s', 'sim', 'y', 'yes', 'si', 'sí', 'o', 'oui')
 
     def run_shell(command):
         shell.cwd = session.data['cwd']
@@ -219,7 +223,38 @@ def main(argv=None):
             session.save()
             setup_completion(shell.cwd)
         took = f'{block.seconds:.1f}s'
-        ui.out(ui.dim(f'  [{block.id}] ✓ {took}') if block.rc == 0 else ui.red(f'  [{block.id}] ✗ {block.rc} · {took}'))
+        if block.rc == 0:
+            ui.out(ui.dim(f'  [{block.id}] ✓ {took}'))
+        else:
+            ui.out(ui.red(f'  [{block.id}] ✗ {block.rc} · {took}') + ui.dim('  ' + tr('fix_hint', n=block.id)))
+
+    def described(block, with_status=False):
+        command, hidden = redact(block.command)
+        output, more = redact(tail(block.output))
+        hidden += more
+        text = tr('block_attach', n=block.id, cwd=ui.home_path(block.cwd), rc=block.rc, command=fenced(command),
+                  output=fenced(output) or tr('block_no_output'))
+        status = git_status(block.cwd) if with_status else ''
+        if status:
+            status, more = redact(status)
+            hidden += more
+            text += tr('block_git', status=fenced(status))
+        summary = tr('send_block', n=block.id, command=ui.short(command, 50), lines=len(output.splitlines()), hidden=hidden)
+        return text, summary
+
+    def attach(text):
+        numbers = dict.fromkeys(int(n) for n in re.findall(r'(?<!\S)@(\d+)\b', text))
+        parts = [described(block) for block in map(shell.find, numbers) if block]
+        return text + ''.join(part for part, _ in parts), [summary for _, summary in parts]
+
+    def approved(summaries):
+        display(tr('send_preview'))
+        for summary in summaries:
+            display('  ' + summary)
+        if confirmed(tr('send_confirm'), default=True):
+            return True
+        display(tr('send_cancelled'))
+        return False
 
     def shell_target(line):
         on = session.data.get('shell')
@@ -330,6 +365,18 @@ def main(argv=None):
                     if on:
                         shell.load_aliases()
                     display(tr('shell_on' if on else 'shell_off'))
+                elif command == '/fix':
+                    target = argument.strip()
+                    if target and not target.isdigit():
+                        raise ValueError(tr('fix_usage'))
+                    block = shell.find(int(target) if target else None)
+                    if not block:
+                        raise ValueError(tr('fix_missing', n=target) if target else tr('fix_none'))
+                    attached, summary = described(block, True)
+                    if not approved([summary]):
+                        continue
+                    text = tr('fix_prompt', result=tr('fix_failed' if block.rc else 'fix_ran'), block=attached)
+                    submit(line, {'kind': 'ask', 'engine': session.data['engine'], 'text': text, 'route': 'simple', 'mode': 'plan'})
                 elif command == '/setup':
                     if argument.strip() == 'install':
                         idle(command)  # installers take over the terminal
@@ -439,7 +486,14 @@ def main(argv=None):
                     submit(line, {'kind': 'skill', 'tool': tool, 'prompt': prompt, 'raw': raw})
                 else:
                     # the tool is fixed when you send, so a /tool typed later only affects what comes after
-                    submit(line, {'kind': 'ask', 'engine': session.data['engine'], 'text': line})
+                    text, summaries = attach(line)
+                    if summaries and not approved(summaries):
+                        continue
+                    spec = {'kind': 'ask', 'engine': session.data['engine'], 'text': text}
+                    if summaries and session.data.get('mode') in ('auto', 'yolo'):
+                        spec['mode'] = 'edits'
+                        display(tr('attach_mode'))
+                    submit(line, spec)
             except (ValueError, OSError) as error:
                 display(tr('error', e=error))
     finally:
