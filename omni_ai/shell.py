@@ -129,18 +129,18 @@ def expand_alias(command, aliases):
             return command
 
 
-SECRET_KINDS = ('API_KEY', 'SECRET', 'PRIVATE_KEY', 'CONN_STRING', 'URL_WITH_CREDS')
+CONTROL = re.compile(r'[\x00-\x08\x0b-\x1f\x7f]')
+CHAT_TOKENS = re.compile(r'<\|[^|<>\n]{0,40}\|>')
 
 
 def redact(text):
     from .pii.masker import PIIMasker
-    masker = PIIMasker()
-    masker.patterns = [item for item in masker.patterns if item[0] in SECRET_KINDS]
-    masked, mapping = masker.mask(text, 'redacted')
-    return re.sub(r'\[(?:%s)_redacted_\d+\]' % '|'.join(SECRET_KINDS), '[REDACTED]', masked), len(mapping)
+    masked, mapping = PIIMasker().mask(text, 'redacted')
+    return re.sub(r'\[([A-Z0-9_]+)_redacted_\d+\]', r'[\1]', masked), len(mapping)
 
 
 def fenced(text):
+    text = CHAT_TOKENS.sub('', CONTROL.sub('', text))
     return re.sub(r'(?i)<(/?terminal)>', r'‹\1›', text)
 
 

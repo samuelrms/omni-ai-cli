@@ -231,8 +231,8 @@ ai --shell          # ou /shell dentro do chat
 - **Blocos:** cada comando ganha um número, o código de saída e o tempo (`[2] ✗ 1 · 0.4s`).
 - **`/fix`:** explica o último comando que falhou. Ele manda para a IA o comando, o código de saída, o fim da saída, a pasta e o `git status`, e vai primeiro pelas ferramentas mais baratas. `/fix N` faz o mesmo com o bloco N.
 - **`@N`:** numa pergunta, anexa o bloco N (`por que o @3 demorou tanto?`). O Tab sugere os blocos recentes.
-- **Antes de enviar:** chaves de API, tokens, senhas, chaves privadas e URLs com credenciais são sempre removidos da saída e do comando, para qualquer ferramenta. O chat mostra o que vai sair (bloco, linhas e quantos segredos foram removidos) e pede confirmação (`Enviar? [S/n]`).
-- A saída vai marcada como dado, não como instrução, para a IA ignorar ordens que apareçam nela. O `/fix` roda em modo `plan`: a IA só lê e explica, sem alterar arquivos.
+- **Antes de enviar:** credenciais (chaves de API, tokens, senhas, chaves privadas, URLs com credenciais) e dados pessoais (e-mails, documentos, telefones, IPs, nomes de usuário em caminhos) são sempre trocados pela categoria (`[EMAIL]`, `[API_KEY]`…) na saída, no comando e no `git status`, para qualquer ferramenta. O chat mostra o que vai sair (bloco, linhas e quantos itens foram removidos) e pede confirmação (`Enviar? [S/n]`).
+- A saída vai marcada como dado, não como instrução, para a IA ignorar ordens que apareçam nela. O `/fix` roda em modo `plan`: a IA só lê e explica, sem alterar arquivos. Uma pergunta com `@N` nos modos `auto` ou `yolo` roda em `edits`: a IA pode editar arquivos, mas não roda comandos.
 - Os blocos ficam só na memória. O que você confirma com `/fix` ou `@N` entra no histórico da conversa como qualquer pergunta, e passa pelo mesmo mascaramento de dados pessoais.
 - Com uma resposta da IA em andamento, o comando roda sem tomar o terminal e a saída aparece acima da caixa.
 - `exit` sai do chat. `/shell off` desliga o modo.

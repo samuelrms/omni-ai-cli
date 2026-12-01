@@ -489,7 +489,11 @@ def main(argv=None):
                     text, summaries = attach(line)
                     if summaries and not approved(summaries):
                         continue
-                    submit(line, {'kind': 'ask', 'engine': session.data['engine'], 'text': text})
+                    spec = {'kind': 'ask', 'engine': session.data['engine'], 'text': text}
+                    if summaries and session.data.get('mode') in ('auto', 'yolo'):
+                        spec['mode'] = 'edits'
+                        display(tr('attach_mode'))
+                    submit(line, spec)
             except (ValueError, OSError) as error:
                 display(tr('error', e=error))
     finally:
