@@ -18,8 +18,9 @@ from pathlib import Path
 from .. import config as config_tool
 from .. import onboarding
 from .. import skills
+from ..shell import Shell
 from .. import ui
-from ..osutils import private_file
+from ..osutils import clean_terminal, private_file
 from ..tools import KEY_NAMES, PARALLEL, TOOLS
 
 from . import i18n, session, runner, versions, queue, ops
@@ -41,6 +42,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description='Omni AI terminal interativo')
     parser.add_argument('--resume')
     parser.add_argument('--sessions', action='store_true')
+    parser.add_argument('--shell', action='store_true')
     args = parser.parse_args(argv)
     if args.sessions:
         list_sessions()
@@ -49,6 +51,10 @@ def main(argv=None):
         session = Session(args.resume)
     except ValueError as error:
         parser.error(str(error))
+    if args.shell:
+        session.data['shell'] = True
+        session.save()
+    shell = Shell(session.data['cwd'])
     set_lang(LANG[0])
     setup_completion(session.data['cwd'])
     if load_lang() is None and sys.stdin.isatty():
@@ -59,7 +65,8 @@ def main(argv=None):
 
     def status():
         # the mode is drawn as a colored chip by the input box
-        return ' · '.join(x for x in ('Omni AI', session.data['engine'], engine_model() if session.data['engine'] != 'auto' else '',
+        return ' · '.join(x for x in ('Omni AI', 'shell' if session.data.get('shell') else '', session.data['engine'],
+                                      engine_model() if session.data['engine'] != 'auto' else '',
                                       ui.home_path(session.data['cwd'])) if x)
 
     def commands():
@@ -90,6 +97,8 @@ def main(argv=None):
             return [(m, helps.get(m, '')) for m in MODES] if not done else []
         if command == '/lang':
             return list(LANGS.items()) if not done else []
+        if command == '/shell':
+            return [('on', tr('shell_on')), ('off', tr('shell_off'))] if not done else []
         if command == '/model':
             if not done:
                 return [(k, f'{values[k] or "(automático)"} · {meta[2]}') for k, meta in config_tool.MODELS.items()]
@@ -160,7 +169,7 @@ def main(argv=None):
 
     queue = Queue(skip=redundant, run=lambda spec: run_spec(session, spec), changed=persist)  # noqa: F811  (chat.queue stays the module)
     box = ui.InputBox(Path(session_dir()).parent / 'input_history', commands, status,
-                      lambda: tr('placeholder'), lambda: tr('hints'),
+                      lambda: tr('placeholder_shell' if session.data.get('shell') else 'placeholder'), lambda: tr('hints'),
                       arguments=arguments, cwd=lambda: session.data['cwd'], mode=lambda: session.data.get('mode', 'default'),
                       activity=lambda: activity(queue))
 
@@ -190,6 +199,39 @@ def main(argv=None):
                 queue.put(spec.pop('label', ''), spec, waited=True)
         else:
             session.save()
+
+    def confirmed(question):
+        try:
+            return input(question).strip().lower() in ('s', 'sim', 'y', 'yes', 'si', 'sí', 'o', 'oui')
+        except (EOFError, KeyboardInterrupt):
+            return False
+
+    def run_shell(command):
+        shell.cwd = session.data['cwd']
+        attached = box.session is not None and not queue.busy()
+        try:
+            block = shell.run(command, attached=attached, write=lambda line: ui.out(clean_terminal(line, colors=True)))
+        except OSError as error:
+            display(tr('error', e=error))
+            return
+        if shell.cwd != session.data['cwd']:
+            session.data['cwd'] = shell.cwd
+            session.save()
+            setup_completion(shell.cwd)
+        took = f'{block.seconds:.1f}s'
+        ui.out(ui.dim(f'  [{block.id}] ✓ {took}') if block.rc == 0 else ui.red(f'  [{block.id}] ✗ {block.rc} · {took}'))
+
+    def shell_target(line):
+        on = session.data.get('shell')
+        if line.startswith('/') and not (on and os.path.isfile(line.split()[0])):
+            return 'ai', line
+        if not on:
+            return ('shell', line[1:].strip()) if line.startswith('!') else ('ai', line)
+        shell.load_aliases()
+        where, text = shell.route(line)
+        if where == 'ask':
+            where = 'shell' if confirmed(tr('shell_ask', v=ui.short(text, 60))) else 'ai'
+        return where, text
 
     def idle(command):
         # these take over the terminal or swap the session under the running request
@@ -238,6 +280,15 @@ def main(argv=None):
                 break
             if not line:
                 continue
+            if session.data.get('shell') and line in ('exit', 'logout'):
+                break
+            where, line = shell_target(line)
+            if where == 'shell':
+                if line:
+                    run_shell(line)
+                continue
+            if not line:
+                continue
             command, _, argument = line.partition(' ')
             try:
                 if command in ('/exit', '/quit'):
@@ -270,6 +321,15 @@ def main(argv=None):
                     session.data['mode'] = argument
                     session.save()
                     display(tr('mode_now', v=argument))
+                elif command == '/shell':
+                    if argument.strip() not in ('', 'on', 'off'):
+                        raise ValueError(tr('shell_usage'))
+                    on = {'on': True, 'off': False}.get(argument.strip(), not session.data.get('shell'))
+                    session.data['shell'] = on
+                    session.save()
+                    if on:
+                        shell.load_aliases()
+                    display(tr('shell_on' if on else 'shell_off'))
                 elif command == '/setup':
                     if argument.strip() == 'install':
                         idle(command)  # installers take over the terminal

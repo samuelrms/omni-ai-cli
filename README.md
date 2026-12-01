@@ -39,6 +39,7 @@ se configuram de dentro do próprio chat.
 - [Como funciona](#como-funciona)
 - [Instalação](#instalação)
 - [Como usar](#como-usar)
+- [Modo shell](#modo-shell)
 - [Extensão do editor](#extensão-do-editor)
 - [Comandos do chat](#comandos-do-chat)
 - [Modelos](#modelos)
@@ -197,6 +198,42 @@ Sessão salva. Retome com: ai --resume 1f3a9c2b7d40
 
 ---
 
+## Modo shell
+
+Com o modo shell ligado, o `ai` funciona como o seu terminal: comandos rodam no seu shell e o
+resto vai para a IA, sem trocar de janela.
+
+```bash
+ai --shell          # ou /shell dentro do chat
+```
+
+```text
+❯ git status -s
+ M src/app.ts
+  [1] ✓ 0.1s
+❯ cd api && export PORT=4000
+  [2] ✓ 0.1s
+❯ por que o teste de login está falhando?
+  ● claude · primary · opus
+```
+
+- **Quem decide:** se a primeira palavra é um comando do PATH, um alias ou um builtin do shell, a
+  linha roda no shell. O resto vai para a IA.
+- **Frases que começam com comando:** em `make um endpoint de login` ou `find where the config is`,
+  o `ai` pergunta antes (`Rodar no shell? [s/N]`). Enter sem resposta manda para a IA, nunca executa.
+- **Prefixos:** `!` força o shell e `?` força a IA. O `!comando` funciona até com o modo shell desligado.
+- **Terminal de verdade:** o comando roda num pseudo-terminal do tamanho da janela, então cores, `less`,
+  `vim`, `git log` e prompts de senha funcionam. Ctrl-C vai para o comando, não para o chat.
+- **Estado entre comandos:** `cd` e `export` valem para os próximos comandos. A pasta também vale para a IA:
+  depois de `cd api`, o próximo pedido roda em `api`.
+- **Aliases:** são lidos do seu shell (`zsh -ic alias`) em segundo plano. `gs` vira `git status` como no
+  seu terminal.
+- **Blocos:** cada comando ganha um número, o código de saída e o tempo (`[2] ✗ 1 · 0.4s`).
+- Com uma resposta da IA em andamento, o comando roda sem tomar o terminal e a saída aparece acima da caixa.
+- `exit` sai do chat. `/shell off` desliga o modo.
+
+---
+
 ## Extensão do editor
 
 **Omni AI CLI** — a mesma experiência de chat dentro do VS Code e do Cursor (barra lateral e aba do editor), rodando por cima do `ai`.
@@ -239,6 +276,7 @@ No Windows, o painel abre o `ai` instalado pelo npm sem passar pelo `cmd.exe`. O
 | `/status` · `/reset` | Status das contas · zera cooldowns |
 | `/lang pt\|en\|es\|fr` | Muda o idioma |
 | `/mode default\|plan\|edits\|auto\|yolo` | Modo de permissão, igual nas três ferramentas |
+| `/shell [on\|off]` | Modo shell: comandos rodam no seu shell, o resto vai para a IA. `!comando` sempre roda no shell ([detalhes](#modo-shell)) |
 | `/sync` | Compartilha MCPs e skills entre Claude, Codex e Antigravity |
 | `/usage [watch]` · `/limits` | Uso real de cada conta em barras (e-mail, plano, % da janela de 5 h e da semana, horário de reset) para Claude e Codex; gasto da chave no OpenRouter; nas demais, o aviso de limite que a ferramenta deu. `watch` atualiza a cada 30 s |
 | `/queue [rm\|up\|down N\|clear]` | Mostra a fila; tira (`rm`), sobe (`up`), desce (`down`) um pedido ou esvazia (`clear`) o que espera |
@@ -668,6 +706,7 @@ omni-ai-cli/
 │   ├── skills.py             # skills e comandos do projeto, do usuário e nativos
 │   ├── config/               # modelos, chaves e contas Claude (/model, /key, /account)
 │   ├── sync.py               # /sync: MCPs e skills entre as três ferramentas
+│   ├── shell.py              # modo shell: decide shell ou IA e roda o comando num PTY
 │   ├── usage/                # uso e limites de cada ferramenta e conta
 │   ├── export/               # exporta a conversa em PDF ou Markdown
 │   ├── history.py            # conversas de todas as ferramentas (ai history)
@@ -799,6 +838,7 @@ guardar nem rotacionar.
 
 ## Limitações conhecidas
 
+- No modo shell, cada comando roda num processo novo do shell: funções definidas no `.zshrc` (como `nvm`) não existem, só os aliases. Shells que não seguem POSIX, como o fish, usam o bash. No Windows, roda no `cmd.exe`, só `cd PASTA` muda a pasta e variáveis não passam de um comando para o outro.
 - Se uma ferramenta falhar depois de alterar arquivos, a próxima recebe a lista deles e continua a partir dali. Nada é desfeito: ela pode herdar algo incompleto, e efeitos fora da pasta, como comandos já executados, não são detectados.
 - O chat usa os modos não interativos dos CLIs. Pedidos de aprovação nativos (por
   exemplo, "posso editar este arquivo?") não aparecem; nesses casos, use o CLI nativo.
