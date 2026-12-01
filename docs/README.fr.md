@@ -40,6 +40,7 @@ et les modèles comme les comptes se configurent depuis le chat lui-même.
 - [Comment ça marche](#comment-ça-marche)
 - [Installation](#installation)
 - [Utilisation](#utilisation)
+- [Mode shell](#mode-shell)
 - [Extension de l'éditeur](#extension-de-léditeur)
 - [Commandes du chat](#commandes-du-chat)
 - [Modèles](#modèles)
@@ -200,6 +201,42 @@ Sessão salva. Retome com: ai --resume 1f3a9c2b7d40
 
 ---
 
+## Mode shell
+
+Avec le mode shell activé, `ai` fonctionne comme votre terminal : les commandes tournent dans votre shell
+et le reste va à l'IA, sans changer de fenêtre.
+
+```bash
+ai --shell          # ou /shell dans le chat
+```
+
+```text
+❯ git status -s
+ M src/app.ts
+  [1] ✓ 0.1s
+❯ cd api && export PORT=4000
+  [2] ✓ 0.1s
+❯ pourquoi le test de connexion échoue ?
+  ● claude · primary · opus
+```
+
+- **Qui décide :** si le premier mot est une commande du PATH, un alias ou un builtin du shell, la ligne
+  tourne dans le shell. Le reste va à l'IA.
+- **Phrases qui commencent par une commande :** pour `make un endpoint de connexion` ou `find where the config is`,
+  `ai` demande d'abord (`Le lancer dans le shell ? [o/N]`). Entrée sans réponse l'envoie à l'IA ; rien n'est exécuté.
+- **Préfixes :** `!` force le shell et `?` force l'IA. `!commande` marche même avec le mode shell désactivé.
+- **Un vrai terminal :** la commande tourne dans un pseudo-terminal de la taille de la fenêtre, donc couleurs, `less`,
+  `vim`, `git log` et demandes de mot de passe marchent. Ctrl-C va à la commande, pas au chat.
+- **État entre les commandes :** `cd` et `export` valent pour les commandes suivantes. Le dossier vaut aussi pour l'IA :
+  après `cd api`, la demande suivante tourne dans `api`.
+- **Alias :** lus depuis votre shell (`zsh -ic alias`) en arrière-plan. `gs` devient `git status` comme dans
+  votre terminal.
+- **Blocs :** chaque commande reçoit un numéro, son code de sortie et sa durée (`[2] ✗ 1 · 0.4s`).
+- Pendant une réponse de l'IA, la commande tourne sans prendre le terminal et sa sortie s'affiche au-dessus de la zone.
+- `exit` quitte le chat. `/shell off` désactive le mode.
+
+---
+
 ## Extension de l'éditeur
 
 **Omni AI CLI** — la même expérience de chat dans VS Code et Cursor (barre latérale et onglet de l'éditeur), au-dessus de `ai`.
@@ -242,6 +279,7 @@ Sous Windows, le panneau lance le `ai` installé avec npm sans passer par `cmd.e
 | `/status` · `/reset` | Statut des comptes · remet les cooldowns à zéro |
 | `/lang pt\|en\|es\|fr` | Change la langue |
 | `/mode default\|plan\|edits\|auto\|yolo` | Mode de permissions, identique sur les trois outils |
+| `/shell [on\|off]` | Mode shell : les commandes tournent dans votre shell, le reste va à l'IA. `!commande` tourne toujours dans le shell ([détails](#mode-shell)) |
 | `/sync` | Partage MCP et skills entre Claude, Codex et Antigravity |
 | `/usage [watch]` · `/limits` | Usage réel de chaque compte en barres (e-mail, offre, % des fenêtres de 5 h et hebdomadaire, heure de remise à zéro) pour Claude et Codex ; dépense de la clé sur OpenRouter ; pour les autres, le message de limite de l'outil. `watch` rafraîchit toutes les 30 s |
 | `/queue [rm\|up\|down N\|clear]` | Affiche la file ; retire (`rm`), monte (`up`), descend (`down`) une demande ou vide (`clear`) ce qui attend |
@@ -677,6 +715,7 @@ omni-ai-cli/
 │   ├── skills.py             # skills et commandes du projet, de l'utilisateur et natives
 │   ├── config/               # modèles, clés et comptes Claude (/model, /key, /account)
 │   ├── sync.py               # /sync : MCP et skills entre les trois outils
+│   ├── shell.py              # mode shell : choisit shell ou IA et lance la commande dans un PTY
 │   ├── usage/                # usage et limites de chaque outil et compte
 │   ├── export/               # exporte la conversation en PDF ou Markdown
 │   ├── history.py            # conversations de tous les outils (ai history)
@@ -809,6 +848,7 @@ Le workflow demande déjà `id-token: write` et `NPM_CONFIG_PROVENANCE` ; il n'y
 
 ## Limitations connues
 
+- En mode shell, chaque commande tourne dans un nouveau processus du shell : les fonctions définies dans `.zshrc` (comme `nvm`) n'existent pas, seulement les alias. Les shells non POSIX, comme fish, utilisent bash. Sous Windows, elle tourne dans `cmd.exe`, seul `cd DOSSIER` change le dossier et les variables ne passent pas d'une commande à l'autre.
 - Si un outil échoue après avoir modifié des fichiers, le suivant reçoit leur liste et continue à partir de là. Rien n'est annulé : il peut hériter de quelque chose d'incomplet, et les effets hors du dossier, comme les commandes déjà exécutées, ne sont pas détectés.
 - Le chat utilise les modes non interactifs des CLI. Les demandes d'approbation natives
   (par exemple « puis-je modifier ce fichier ? ») n'apparaissent pas ; dans ces cas,

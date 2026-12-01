@@ -1,5 +1,5 @@
 # Omni AI server: `docker compose up -d`. Logins and keys live in the volume mounted on /home/omni.
-FROM node:26-slim@sha256:e6bedef217677b276c591795e169840edd9096dbf13f29df8ef8d1856b8820bc
+FROM node:26-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5
 
 ARG CODEX_VERSION=0.166.0
 ARG CLAUDE_VERSION=2.1.318

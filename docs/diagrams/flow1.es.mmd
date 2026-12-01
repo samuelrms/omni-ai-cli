@@ -1,5 +1,11 @@
 flowchart TD
-    A["Escribes y presionas Enter<br/>(la caja nunca se bloquea)"] --> B{"¿Empieza con / ?"}
+    A["Escribes y presionas Enter<br/>(la caja nunca se bloquea)"] --> SHX{"¿Empieza con ! o, en modo shell,<br/>es un comando del PATH, alias o builtin?"}
+    SHX -- sí --> SHR["Corre en tu shell en un PTY<br/>(colores, pagers y editores funcionan)"]
+    SHR --> SHS["Carpeta y variables exportadas pasan<br/>al siguiente comando y a la IA"]
+    SHX -- "parece pregunta" --> SHQ{"¿Correrlo en el shell? [s/N]"}
+    SHQ -- sí --> SHR
+    SHQ -- no --> B
+    SHX -- no --> B{"¿Empieza con / ?"}
     B -- sí --> C["Comando interno<br/>/model · /account · /key · /lang · /versions"]
     C --> C1["omni_ai/config/ guarda en<br/>models.json, profiles.json o keys/"]
     B -- no --> FQ["Entra en la cola<br/>con la herramienta del momento del envío"]
