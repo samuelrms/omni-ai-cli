@@ -74,6 +74,22 @@ SENSITIVE = [
     ('password=foo@bar.com:hunter2', 'hunter2'),
     ('auth=joao@x.com&secret=supersecretvalue', 'supersecretvalue'),
     ('password: "' + 'joao@empresa.com and the rest' + '"', 'and the rest'),
+    ('zap 11987654321', '11987654321'),
+    ('WhatsApp: 11987654321', '11987654321'),
+    ('order 11987654321', '11987654321'),
+    ('tel 1132654000', '1132654000'),
+    ('telefone: 32654000', '32654000'),
+    ('ligue no 98765-4321 2 vezes', '98765-4321'),
+    ('(11) 3265-4000', '3265-4000'),
+    ('RG 123456789', '123456789'),
+    ('identidade 123456789', '123456789'),
+    ('CEP 01310-100', '01310-100'),
+    ('mora no 01310-100', '01310-100'),
+    ('cep 01310100', '01310100'),
+    ('card 4111 1111 1111 1111', '4111 1111 1111 1111'),
+    ('card 4111111111111111', '4111111111111111'),
+    ('card ４１１１ １１１１ １１１１ １１１１', '４１１１'),
+    ('card 3782 822463 10005', '822463'),
 ]
 # Text that must reach the model unchanged
 ORDINARY = [
@@ -99,6 +115,18 @@ ORDINARY = [
     'code 12ABC34501DE36',
     'zeros 000.000.000-00 and 00.000.000/0000-00',
     'path 12.abc.345/01de-35',
+    'created_at = 1731900000',
+    'created_at = 1731900000123',
+    '550e8400-e29b-41d4-a716-446655440000',
+    'date = 20261118',
+    'user_id = 123456789',
+    'card 4111 1111 1111 1112',
+    'order 12345678901 shipped',
+    'id 1132654000',
+    'zip 01310100',
+    'price 1234.5678',
+    'build 20261118.42',
+    'id 1234 5678 9012 3452',
 ]
 
 
@@ -159,10 +187,7 @@ class CheckDigits(unittest.TestCase):
                                ('cnpj 12.ABC.345/01DE-35', 'CNPJ'), ('cnpj 12abc34501de35', 'CNPJ')):
             with self.subTest(text=text):
                 self.assertIn(f'[{category}_', PIIMasker().mask(text)[0])
-        # Until bare digits need formatting to be a phone, a number that fails the check is still masked as one
-        masked = PIIMasker().mask('order 12345678901')[0]
-        self.assertNotIn('[CPF_', masked)
-        self.assertIn('[PHONE_BR_', masked)
+        self.assertEqual(PIIMasker().mask('order 12345678901')[0], 'order 12345678901')
 
     def test_an_email_with_a_document_inside_stays_whole(self):
         # eszycidpyopu61 and pedroalves1988 have valid check digits as an alphanumeric CNPJ, 52998224725 as a CPF

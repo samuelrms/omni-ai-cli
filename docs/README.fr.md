@@ -873,6 +873,7 @@ Le workflow demande déjà `id-token: write` et `NPM_CONFIG_PROVENANCE` ; il n'y
 - Avant d'aller vers OpenRouter, DeepSeek ou Grok via l'API, e-mails, téléphones, documents et autres données
   personnelles sont remplacés par des marqueurs et restaurés dans la réponse. Le
   masquage repose sur des motifs et ne garantit pas une anonymisation totale.
+- Les nombres sans mise en forme ne comptent comme téléphone, RG ou CEP qu'avec un mot comme `tel`, `whatsapp`, `RG` ou `CEP` juste avant, pour ne pas cacher les identifiants, dates et timestamps du code. L'exception est un mobile avec indicatif et un 9 en tête (`11987654321`), toujours masqué. Un fixe sans mise en forme ni ce mot (`1132654000`) part tel quel. CPF et CNPJ ne sont masqués qu'avec des chiffres de contrôle valides, et les cartes seulement si elles passent le contrôle de Luhn.
 - Claude, Codex, Cursor, Antigravity et Grok Build reçoivent le texte original, même lorsqu'ils utilisent une clé d'API, selon les conditions de chaque service.
 - Pour classer les demandes et décider pour la file, une partie masquée de la demande, et de la réponse précédente pour la file, va au service configuré : Groq, Cerebras ou OpenRouter. Si les gratuits échouent, la classification peut utiliser xAI, qui est payant.
 

@@ -862,6 +862,7 @@ guardar nem rotacionar.
 - Antes de ir para o OpenRouter, o DeepSeek ou o Grok via API, e-mails, telefones, documentos e outros dados pessoais
   são trocados por marcadores e restaurados na resposta. O mascaramento é por padrões e
   não garante anonimização total.
+- Números sem formatação só viram telefone, RG ou CEP com uma palavra como `tel`, `whatsapp`, `RG` ou `CEP` logo antes, para não esconder IDs, datas e timestamps do código. A exceção é celular com DDD e 9 na frente (`11987654321`), sempre mascarado. Um fixo sem formatação e sem essa palavra (`1132654000`) vai como está. CPF e CNPJ são mascarados só com dígitos verificadores válidos, e cartões só quando passam na conferência de Luhn.
 - Claude, Codex, Cursor, Antigravity e Grok Build recebem o texto original, mesmo quando usam uma chave de API, sob os termos de cada serviço.
 - Para classificar pedidos e decidir sobre a fila, um trecho mascarado do pedido, e da resposta anterior no caso da fila, vai para o serviço configurado: Groq, Cerebras ou OpenRouter. Se os gratuitos falharem, a classificação pode usar a xAI, que é paga.
 
